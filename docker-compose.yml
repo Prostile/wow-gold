@@ -1,0 +1,9 @@
+services:
+  pechka:
+    build: .
+    restart: unless-stopped
+    ports: ["3000:3000"]
+    environment:
+      ADMIN_PASSWORD: "ПОМЕНЯЙТЕ_МЕНЯ"
+    volumes:
+      - ./data:/data
