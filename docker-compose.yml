@@ -1,9 +1,18 @@
 services:
   pechka:
-    build: .
-    restart: unless-stopped
-    ports: ["3000:1976"]
-    environment:
-      ADMIN_PASSWORD: "saykers1saykers"
-    volumes:
-      - ./data:/data
+     build: .
+     restart: unless-stopped
+     environment:
+      PORT: "3000"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}"
+     volumes:
+       - ./data:/data
+     networks:
+       proxy:
+         aliases:
+           - pechka-gold
+ 
+networks:
+  proxy:
+    external: true
+    name: npm-proxy

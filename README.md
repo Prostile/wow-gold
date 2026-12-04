@@ -3,22 +3,69 @@
 Маленький сайт для учёта золота группы. Лидер входит по паролю и добавляет забеги и выплаты,
 все остальные открывают ссылку и видят общак, свои балансы и забеги (без входа и аккаунтов).
 
-## Запуск (проще всего — Docker)
-1. Откройте `docker-compose.yml` и замените `ПОМЕНЯЙТЕ_МЕНЯ` на свой пароль лидера.
-2. `docker compose up -d --build`
-3. Сайт: `http://IP_сервера:3000`. Данные лежат в папке `./data` (файл `state.json`).
+## Запуск через Docker и Nginx Proxy Manager (NPM)
+Оба приложения должны работать на одном Docker-хосте. Создайте общую сеть один раз:
+
+```bash
+docker network inspect npm-proxy >/dev/null 2>&1 || docker network create npm-proxy
+```
+
+В существующем Compose-файле NPM добавьте сеть `proxy` к сервису NPM (обычно `app`).
+Сохраните все его прежние сети, порты, тома и параметры базы данных.
+Пример для NPM, ранее использовавшего только стандартную сеть:
+
+```yaml
+services:
+  app:
+    # Остальные настройки существующего сервиса сохраняются.
+    networks:
+      - default
+      - proxy
+
+networks:
+  proxy:
+    external: true
+    name: npm-proxy
+```
+
+Если NPM уже использует явно заданные сети, сохраните их вместо `default`.
+Добавьте `proxy` в существующий раздел `networks`, если он уже есть.
+Из каталога NPM выполните `docker compose up -d`.
+Это может кратковременно прервать работу прокси при пересоздании контейнера.
+Базу данных NPM к сети `proxy` подключать не нужно.
+
+В каталоге Печки:
+1. Если `.env` ещё не существует, выполните `cp .env.example .env` и задайте новый пароль лидера в `.env`.
+2. Выполните `docker compose up -d --build`.
+3. Проверьте `docker compose ps` и `docker compose logs --tail=50 pechka`.
+4. Проверьте доступность приложения в общей сети:
+
+```bash
+docker run --rm --network npm-proxy curlimages/curl -fsS http://pechka-gold:3000/api/state
+```
+
+Команда проверки может загрузить образ curlimages/curl.
+Данные хранятся в `./data/state.json`. Не удаляйте эту папку при обновлении.
+Приложение слушает порт 3000 внутри контейнера; порт на хосте не публикуется.
+Остальные контейнеры в сети `npm-proxy` также могут обращаться к приложению.
 
 ## Запуск без Docker (нужен Node.js 18+)
     ADMIN_PASSWORD=ваш_пароль node server.js
 Переменные: `ADMIN_PASSWORD` (обязательно), `PORT` (по умолчанию 3000), `DATA_FILE` (по умолчанию `data/state.json`).
 Чтобы работало после перезагрузки сервера — запустите через systemd или pm2.
 
-## Домен и HTTPS (рекомендуется, пароль идёт по сети)
-Поставьте перед сайтом Caddy — он сам получит сертификат. Файл `Caddyfile`:
+## Домен и HTTPS через Nginx Proxy Manager
+Caddy не требуется. Создайте DNS-запись своего поддомена на IP сервера.
+В NPM: Hosts → Proxy Hosts → Add Proxy Host (или измените существующий).
+- Domain Names: ваш поддомен (например, gold.example.com).
+- Scheme: http.
+- Forward Hostname / IP: pechka-gold.
+- Forward Port: 3000.
+- Block Common Exploits: включить.
+- SSL: Request a new SSL Certificate, Force SSL. HTTP/2 Support — по желанию.
 
-    obshchak.example.com {
-        reverse_proxy localhost:3000
-    }
+Порты 80 и 443 обслуживает NPM. Не указывайте IP хоста, localhost или порт 1976.
+Для работы HTTPS убедитесь, что домен указывает на сервер и NPM может получить сертификат.
 
 ## Резервная копия
 Просто копируйте `data/state.json`. Восстановление — положить файл обратно и перезапустить.
