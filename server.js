@@ -24,7 +24,7 @@ const str = x => typeof x === 'string' && x.length <= 100;
 function clean(s) {
   if (!s || !Array.isArray(s.members) || !Array.isArray(s.runs) || !Array.isArray(s.pay)) return null;
   if (!s.members.every(str) || !num(s.cut) || s.cut > 100 || !num(s.next)) return null;
-  if (!s.runs.every(r => num(r.id) && str(r.date) && str(r.inst) && num(r.gold) && Array.isArray(r.who) && r.who.every(str))) return null;
+  if (!s.runs.every(r => num(r.id) && str(r.date) && str(r.inst) && num(r.gold) && Array.isArray(r.who) && r.who.every(str) && (r.note === undefined || (typeof r.note === 'string' && r.note.length <= 300)))) return null;
   if (!s.pay.every(p => num(p.id) && str(p.date) && str(p.who) && num(p.amt) && (typeof p.note === 'string'))) return null;
   return { members: s.members, runs: s.runs, pay: s.pay, cut: s.cut, next: s.next };
 }

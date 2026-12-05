@@ -34,13 +34,14 @@ button.x.arm{color:var(--bad);font-weight:600}
 .empty{color:var(--mut);padding:8px 0}.msg{color:var(--bad);font-size:13px;min-height:18px}
 .pay{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--bd);font-size:14px}
 @media (max-width:480px){.tot b{font-size:16px}}
+.note{margin-top:6px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .lay{display:grid;grid-template-columns:760px minmax(0,1fr);gap:28px;align-items:start}
 section h2:first-child{margin-top:0;padding-top:12px}
 @media (max-width:1150px){.lay{grid-template-columns:1fr}}
 </style></head><body>
 <main><div id="app"></div></main>
 <script>
-let S={members:[],runs:[],pay:[],cut:0,next:1,rev:0},can=false,sel=null;
+let S={members:[],runs:[],pay:[],cut:0,next:1,rev:0},can=false,sel=null,ed=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>(Math.round(n*10)/10).toLocaleString('ru-RU')+' g';
 const fd=d=>d?d.split('-').reverse().join('.'):'';
@@ -59,7 +60,7 @@ function render(){
   '<div class="f"><input id="nm" placeholder="Ник тимейта"><button class="b1" data-act="addm">Добавить игрока</button></div>';
   if(S.members.length)h+='<div style="color:var(--mut);font-size:13px">Удалить игрока:</div><div class="chips" style="margin-bottom:6px">'+S.members.map(n=>'<span class="chip">'+esc(n)+' <button class="x" data-act="delm" data-n="'+esc(n)+'"'+(M[n].c||M[n].p?' data-w="1"':'')+'>удалить</button></span>').join('')+'</div>';
   if(S.members.length){
-  h+='<div class="f" style="margin-top:14px"><b>Новый забег</b></div><div class="f"><input id="rd" type="date" value="'+today()+'"><input id="ri" list="il" placeholder="Инстанс"><datalist id="il">'+[...new Set(S.runs.map(r=>r.inst))].map(i=>'<option value="'+esc(i)+'">').join('')+'</datalist><input id="rg" type="number" min="0" placeholder="Золото" style="width:120px"></div>'+
+  h+='<div class="f" style="margin-top:14px"><b>Новый забег</b></div><div class="f"><input id="rd" type="date" value="'+today()+'"><input id="ri" list="il" placeholder="Инстанс"><datalist id="il">'+[...new Set(S.runs.map(r=>r.inst))].map(i=>'<option value="'+esc(i)+'">').join('')+'</datalist><input id="rg" type="number" min="0" placeholder="Золото" style="width:120px"></div><div class="f"><input id="rn" maxlength="300" placeholder="Комментарий к забегу (необязательно)" style="width:100%"></div>'+
   '<div class="chips pick" id="pk">'+S.members.map(n=>'<button class="chip s" data-act="tg" data-n="'+esc(n)+'">'+esc(n)+'</button>').join('')+'</div>'+
   '<div class="f" style="margin-top:8px"><button class="b1" data-act="addr">Добавить забег</button></div>'+
   '<div class="f" style="margin-top:14px"><b>Выплата игроку</b></div><div class="f"><select id="pw">'+S.members.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select><input id="pa" type="number" min="0" placeholder="Сумма" style="width:120px"><input id="pn" placeholder="Комментарий"><button class="b1" data-act="addp">Записать</button></div>'+
@@ -69,7 +70,7 @@ function render(){
  let runs=S.runs.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
  if(sel)runs=runs.filter(r=>r.who.includes(sel));
  h+='<h2>Забеги'+(sel?' — '+esc(sel)+' <button class="x" data-act="sel" data-n="">показать все</button>':'')+'</h2>';
- h+=runs.length?runs.map(r=>'<div class="card run"><div class="h"><div><b>'+esc(r.inst||'Забег')+'</b> <span class="d">'+fd(r.date)+'</span></div><div class="g">'+fmt(r.gold)+'</div></div><div class="d">каждому по '+fmt(sh(r))+' · участников: '+r.who.length+'</div><div class="chips">'+r.who.map(n=>'<span class="chip'+(n===sel?' hl':'')+'">'+esc(n)+'</span>').join('')+(can?' <button class="x" data-act="delr" data-id="'+r.id+'">удалить</button>':'')+'</div></div>').join(''):'<div class="empty">Забегов пока нет.</div>';
+ h+=runs.length?runs.map(r=>'<div class="card run"><div class="h"><div><b>'+esc(r.inst||'Забег')+'</b> <span class="d">'+fd(r.date)+'</span></div><div class="g">'+fmt(r.gold)+'</div></div><div class="d">каждому по '+fmt(sh(r))+' · участников: '+r.who.length+'</div><div class="chips">'+r.who.map(n=>'<span class="chip'+(n===sel?' hl':'')+'">'+esc(n)+'</span>').join('')+(can?' <button class="x" data-act="delr" data-id="'+r.id+'">удалить</button> <button class="x" data-act="editn" data-id="'+r.id+'">✎ комментарий</button>':'')+'</div>'+(ed===r.id?'<div class="f" style="margin-top:8px"><input id="en" maxlength="300" value="'+esc(r.note||'')+'" style="flex:1;min-width:0"><button class="b1" data-act="saven" data-id="'+r.id+'">Сохранить</button></div>':(r.note?'<div class="note">💬 '+esc(r.note)+'</div>':''))+'</div>').join(''):'<div class="empty">Забегов пока нет.</div>';
  const pays=S.pay.filter(p=>!sel||p.who===sel).slice().reverse();
  if(pays.length){h+='<h2>Выплаты</h2><div class="card">'+pays.map(p=>'<div class="pay"><span>'+fd(p.date)+' · <b>'+esc(p.who)+'</b>'+(p.note?' · '+esc(p.note):'')+'</span><span>−'+fmt(p.amt)+(can?' <button class="x" data-act="delp" data-id="'+p.id+'">удалить</button>':'')+'</span></div>').join('')+'</div>';}
  h+='</section></div>';
@@ -96,11 +97,13 @@ document.addEventListener('click',async e=>{
  if(a==='addm'){const x=v('nm');if(!x)return;if(S.members.includes(x)){msg('Такой ник уже есть');return}S.members.push(x);commit()}
  if(a==='addr'){const who=[...document.querySelectorAll('#pk .chip.s')].map(c=>c.dataset.n),g=parseFloat(v('rg'));
   if(!who.length||!(g>=0)||v('rg')===''){msg('Укажи золото и отметь участников');return}
-  S.runs.push({id:S.next++,date:v('rd')||today(),inst:v('ri'),gold:g,who});commit()}
+  S.runs.push({id:S.next++,date:v('rd')||today(),inst:v('ri'),gold:g,who,note:v('rn')});commit()}
  if(a==='addp'){const x=parseFloat(v('pa'));if(!(x>0)){msg('Укажи сумму выплаты');return}
   S.pay.push({id:S.next++,date:today(),who:v('pw'),amt:x,note:v('pn')});commit()}
  if(a==='cut'){const x=parseFloat(v('cut'));if(!(x>=0&&x<=100)){msg('От 0 до 100');return}S.cut=x;commit()}
  if(a==='delm'){S.members=S.members.filter(x=>x!==n);S.runs.forEach(r=>{r.who=r.who.filter(x=>x!==n)});S.pay=S.pay.filter(p=>p.who!==n);commit()}
+ if(a==='editn'){ed=+b.dataset.id;render();return}
+ if(a==='saven'){const r=S.runs.find(x=>x.id==b.dataset.id);if(r)r.note=v('en');ed=null;commit();return}
  if(a==='delr'){S.runs=S.runs.filter(r=>r.id!=b.dataset.id);commit()}
  if(a==='delp'){S.pay=S.pay.filter(p=>p.id!=b.dataset.id);commit()}
 });
